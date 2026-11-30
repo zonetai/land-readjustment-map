@@ -75,6 +75,7 @@ historygis 版本 ArcGIS 11.3，`?f=json` 有 CORS（fetch 回 200），也支�
 |---|---|---|---|
 | heritage（更新） | 文化資產全國 3,015 處（原 953 處） | 文資局 assetsCase 七類 JSON，2026-11-25 | node：3,015 筆、座標全在臺澎金馬範圍內、名稱加座標重複 1 筆 |
 | renewal_cases（新） | 都市更新事業計畫核定案 758 點，屬性 name／city／town／kind（重建、整建維護）／by／area（㎡）／date | 內政部國土管理署「民間都更事業」https://data.gov.tw/dataset/8201 （1,246 案）；點位＝案名第一筆地號的中心點，由國土測繪中心 `landmaps.nlsc.gov.tw/S_Maps/qryTileMapIndex` 查回 | node：758 筆（臺北 460、新北 168、臺中 49、臺南 20、新竹市 19、高雄 15、桃園 14、其他 13），185 KB；107 年以後核定案定位率約 78% |
+| renewal_review（115-11-30 新增） | 都更審議會案件 481 點（臺北 441 案次、新北 40 案），屬性 name／city／town／sect／meeting／date（民國）／type／kind／cb（共同負擔 %）／price（萬元／坪；新北為 2 樓以上均價）／res（決議摘要，160 字內）／url（會議紀錄）／prec（點位精度） | 臺北市、新北市都市更新及爭議處理審議會會議紀錄，取自所長的都更審議會地圖公開版；由 repo 外 `市地重劃地圖\工具\產生都更審議點位.py` 產生。只收會議紀錄的公開欄位，不收中泰承辦、估價師、實施者名稱；共同負擔不在 20–75%、臺北均價不在 30–300 萬元／坪者視為辨識錯誤不收 | 點位多為地段中心的概略位置（409 點），同一地段的案件疊在一起；有共同負擔 156 案次、均價 114 案次 |
 | social_housing（新） | 社會住宅 116 處（臺北 76 含新店、三重各 1 處、桃園 16、臺中 24），屬性 name／city／town／status／units | 臺北市都發局 `hms.udd.gov.taipei/api/BigData/project`（86 筆，有座標、戶數、進度）；桃園 149586（地號）＋149652（戶數）；臺中 84140（地號） | node：116 筆、名稱不重複；臺北排除沒有座標 5 筆、非住宅 3 筆、彙總列 2 筆；桃園楊梅一號地號查無座標未收 |
 | fh_protection_forest、fh_nature_reserves、fh_national_forest（新圖層） | 保安林分布概略圖；自然保留區＋自然保護區＋野生動物保護區＋重要棲息環境；國有林事業區 | 林業及自然保育署 `gis.forest.gov.tw/arcgis/rest/services/WMS/FHWMS/MapServer`（圖層 12；7、8、9、10；2），有 CORS | 瀏覽器：export 回 PNG 16 KB；圖層筆數 522／24／5／32／33／40 |
 | wra_taipei_water_special（新圖層） | 臺北水源特定區 | 水利署 GIC_WMS 圖層 wratb（＝data.gov.tw 25777 的同一份圖） | 瀏覽器：GetMap 回 PNG 6.8 KB；圖層 92 點查坪林回 1 筆、大安 0 筆 |
@@ -85,6 +86,7 @@ historygis 版本 ArcGIS 11.3，`?f=json` 有 CORS（fetch 回 200），也支�
 | id | 名稱 | 門檻與說明 |
 |---|---|---|
 | plan_renewal_cases | 都市更新事業核定案（300 公尺內） | 只列出不評分（info）；說明文字寫明 1,246 案只定位 758 案，「沒有」不代表確無 |
+| plan_renewal_review | 都更審議會案件（同地段與 1 公里內） | 只列出不評分（info）；先比對國土測繪中心查回的地段（有小段者比到小段），再列 1 公里內其他案件；有共同負擔數字者附平均；不在臺北市、新北市回 na |
 | plan_social_housing | 社會住宅（1 公里內） | 只列出不評分；臺北、桃園、臺中以外回「尚無資料」 |
 | plan_forest_protect | 保安林與自然保護區域 | 即時查林業署圖層 12、7、8、9、10：落在範圍內黃燈，300 公尺內列參考，都沒有綠燈 |
 | plan_heritage（改） | 文化資產 | 改為全國，不再回「不在涵蓋範圍」 |

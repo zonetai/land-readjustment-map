@@ -162,6 +162,17 @@
         note: '來源清冊 1,246 案，其中 758 案可由案名的第一筆地號定位（地號已合併、重測或案名無地號者未收）。點位是首筆地號的中心點，不是更新單元範圍。',
       },
       {
+        id: 'renewal_review', name: '都更審議會案件（雙北，概略點位）', file: 'packs/planning/data/renewal_review.js', geometry: 'point', count: 481,
+        showAsLayer: true, group: '都市更新',
+        style: { color: '#7c3aed', radius: 5, weight: 1, fillOpacity: 0.8 },
+        styleBy: { field: 'kind', map: { 權利變換: '#7c3aed', 事業計畫: '#f59e0b', 更新單元: '#64748b' }, other: '#64748b' },
+        labelField: 'name', minZoom: 12,
+        popupFields: [['name', '案名'], ['city', '縣市'], ['town', '行政區'], ['sect', '地段'], ['meeting', '會次'], ['date', '開會日期'], ['type', '案件類型'],
+          ['cb_txt', '共同負擔比例'], ['price_txt', '更新後均價（新北為 2 樓以上）'], ['res', '決議摘要'], ['prec', '點位精度'], ['url', '會議紀錄']],
+        source: '臺北市、新北市都市更新及爭議處理審議會會議紀錄（中泰整理）', sourceUrl: 'https://www.uro.gov.taipei/', updated: '2026-11-30',
+        note: '臺北 113 年 6 月至 115 年 10 月 441 案次（含專案小組），新北第 66～96 次大會權利變換案 40 案。點位多為地段中心的概略位置，同一地段的案件會疊在一起，不代表更新單元的實際位置。共同負擔與均價是審議當次的數字，最終以核定計畫為準。',
+      },
+      {
         id: 'social_housing', name: '社會住宅（臺北、桃園、臺中）', file: 'packs/planning/data/social_housing.js', geometry: 'point', count: 116,
         showAsLayer: true, group: '社會住宅',
         style: { color: '#0d9488', radius: 6, weight: 1, fillOpacity: 0.85 },
@@ -479,6 +490,39 @@
             level: 'info', headline: `${R} 公尺內 ${hits.length} 案，最近 ${ctx.fmtDist(h.dist)}`, items,
             detail: `最近為「${p.name}」（${desc(h)}）。其中 2021 年以後核定 ${recent} 案。` + note,
             reportText: `查詢地點周邊 ${R} 公尺內，有 ${hits.length} 件已核定之都市更新事業計畫案${recent ? `（其中 ${recent} 件於 2021 年以後核定）` : ''}，最近者為「${p.name}」（${p.kind}${p.date ? '，' + p.date + ' 核定' : ''}），距離約 ${ctx.fmtDist(h.dist)}。`,
+          }
+        },
+      },
+      {
+        id: 'plan_renewal_review', name: '都更審議會案件（同地段與 1 公里內）', order: 26, source: '臺北市、新北市都市更新及爭議處理審議會會議紀錄（中泰整理）',
+        layer: 'renewal_review',
+        run: async (pt, ctx) => {
+          const fc = await ctx.data('renewal_review')
+          const adm = await Promise.resolve(ctx.admin(pt)).catch(() => null)
+          const county = adm && adm.county ? String(adm.county).replace(/台/g, '臺') : ''
+          if (county && county !== '臺北市' && county !== '新北市') {
+            return { level: 'na', headline: '目前只有臺北市、新北市', detail: '都更審議會案件只整理了臺北市與新北市的會議紀錄。' }
+          }
+          const base = (s) => { s = String(s || ''); const i = s.indexOf('段'); return i < 0 ? s : s.slice(0, i + 1) }
+          const town = adm && adm.town ? adm.town : '', sect = adm && adm.section ? adm.section : ''
+          const same = sect ? fc.features.filter((f) => { const p = P(f); const a = String(p.sect || ''); return p.town === town && (a === sect || ((!/小段/.test(a) || !/小段/.test(sect)) && base(a) === base(sect))) }) : []
+          const near = ctx.within(fc, pt, 1000).filter((h) => same.indexOf(h.feature) < 0)
+          const row = (f) => { const p = P(f); return { label: p.name.replace(/^(擬訂|變更)?(臺北|新北)市/, ''), value: [p.date, p.meeting, p.cb_txt ? '共同負擔 ' + p.cb_txt : '', p.price_txt ? '均價 ' + p.price_txt : ''].filter(Boolean).join('，'), lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0] } }
+          const sorted = (arr) => arr.slice().sort((a, b) => String(P(b).date).localeCompare(String(P(a).date)))
+          const cbs = same.concat(near.map((h) => h.feature)).map((f) => P(f).cb).filter((v) => typeof v === 'number')
+          const avg = cbs.length ? cbs.reduce((a, b) => a + b, 0) / cbs.length : null
+          const note = '資料為臺北市（113 年 6 月至 115 年 10 月）與新北市（第 66～96 次大會權利變換案）都更審議會會議紀錄的整理。點位多為地段中心的概略位置，所以先比對同一地段，再列出 1 公里內其他地段的案件；只列出不評分。共同負擔與均價是審議當次的數字，最終以核定計畫為準。'
+          if (!same.length && !near.length) {
+            return { level: 'info', headline: '同地段與 1 公里內未查得', detail: note,
+              reportText: `查詢地點所在地段及周邊 1 公里內，未查得${county || '雙北'}都市更新審議會近年審議之案件（依會議紀錄整理）。` }
+          }
+          const items = sorted(same).slice(0, 8).map(row).concat(near.slice(0, Math.max(0, 10 - Math.min(same.length, 8))).map((h) => Object.assign(row(h.feature), { dist: Math.round(h.dist) })))
+          return {
+            level: 'info',
+            headline: same.length ? `同地段 ${same.length} 案次，1 公里內另 ${near.length} 案次` : `1 公里內 ${near.length} 案次`,
+            items,
+            detail: (avg === null ? '' : `有共同負擔數字的 ${cbs.length} 案次，平均約 ${avg.toFixed(1)}%。`) + note,
+            reportText: `查詢地點${same.length ? `所在之${sect}有 ${same.length} 案次、` : ''}周邊 1 公里內${same.length ? '其他地段' : ''}有 ${near.length} 案次經${county || '雙北'}都市更新審議會審議${avg === null ? '' : `，其中載有共同負擔比例者 ${cbs.length} 案次，平均約 ${avg.toFixed(1)}%`}（依會議紀錄整理）。`,
           }
         },
       },

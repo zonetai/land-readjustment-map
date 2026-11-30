@@ -85,7 +85,7 @@
       rows.push([label || field, p[field]])
     }
     return `<div class="pop-title">${esc(title)}</div>
-      ${rows.length ? `<table class="kv">${rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>` : ''}
+      ${rows.length ? `<table class="kv">${rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${/^https:\/\/[^\s"'<>]+$/.test(String(v)) ? `<a href="${esc(v)}" target="_blank" rel="noopener">開啟</a>` : esc(v)}</td></tr>`).join('')}</table>` : ''}
       <p class="hint" style="font-size:11px">${esc(def.name)}${def.source ? '・' + esc(def.source) : ''}${def.updated ? '・' + esc(def.updated) : ''}</p>`
   }
   function makeData(def, st, fc) {
