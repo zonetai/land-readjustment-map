@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>新案價格觀測</title>
+<meta name="description" content="用內政部實價登錄開放資料，看每個行政區與每個預售建案的價格：預售與新成屋、中古屋的價差，樓層價差、車位、公設比、租金收益率、土地行情與成本回推試算。">
+<link rel="stylesheet" href="../platform/vendor/leaflet.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="mark">價</div>
+    <div>
+      <div class="bname">新案價格觀測</div>
+      <div class="bsub">中泰不動產估價師聯合事務所｜整理自內政部實價登錄開放資料</div>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button data-tab="area" class="on">行政區行情</button>
+    <button data-tab="proj">建案價格</button>
+    <button data-tab="calc">成本回推試算</button>
+    <button data-tab="about">資料與方法</button>
+    <a class="ext" href="../platform/">體檢地圖 ↗</a>
+  </nav>
+</header>
+
+<main>
+  <section id="tab-area" class="tab on">
+    <div class="area-grid">
+      <div class="mapcol">
+        <div class="mapbar">
+          <label>地圖著色
+            <select id="metric"></select>
+          </label>
+          <span class="muted" id="metricNote"></span>
+        </div>
+        <div id="map"></div>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="sidecol">
+        <div class="pick">
+          <select id="selCounty" aria-label="縣市"></select>
+          <select id="selDist" aria-label="行政區"></select>
+        </div>
+        <div id="areaBody"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-proj" class="tab">
+    <div class="wrap">
+      <h2>查一個建案的成交價格</h2>
+      <p class="muted">輸入建案名稱（兩個字以上）。收錄 110 年起有 5 筆以上預售成交的建案。</p>
+      <input id="q" class="search" type="search" placeholder="例如：長虹天聚" autocomplete="off">
+      <div id="qres" class="qres"></div>
+      <div id="projBody"></div>
+    </div>
+  </section>
+
+  <section id="tab-calc" class="tab">
+    <div class="wrap">
+      <h2>成本回推試算：這個單價，對應多少土地和營造成本</h2>
+      <p class="muted">估價上的「土地開發分析法」簡化版：把土地成本與營造成本攤到每一坪可售面積，加上管銷、利息與利潤，推算出售價。也可以反過來，用區域預售單價回推建商買得起的地價。所有參數都能改，結果只是量級上的參考，不是估價結論。</p>
+      <div class="calc-grid">
+        <form id="calcForm" class="card form">
+          <div class="pick"><select id="cCounty"></select><select id="cDist"></select></div>
+          <label>土地單價（萬元／坪）<input name="land" type="number" step="0.1" min="0"></label>
+          <div class="hint" id="landHint"></div>
+          <label>法定容積率（%）<input name="far" type="number" step="1" value="225"></label>
+          <label>容積獎勵與移轉（%）<input name="bonus" type="number" step="1" value="20"></label>
+          <label>銷坪係數（可售坪 ÷ 容積坪）<input name="coef" type="number" step="0.01" value="1.55"></label>
+          <label>營造單價（萬元／坪，以興建樓地板計）<input name="build" type="number" step="0.1" value="20"></label>
+          <label>興建樓地板 ÷ 可售坪<input name="gross" type="number" step="0.01" value="1.1"></label>
+          <label>管銷、設計、稅捐（占售價 %）<input name="mkt" type="number" step="0.5" value="10"></label>
+          <label>資金利息（占成本 %）<input name="int" type="number" step="0.5" value="4"></label>
+          <label>利潤率（%）<input name="profit" type="number" step="0.5" value="15"></label>
+        </form>
+        <div id="calcOut"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-about" class="tab">
+    <div class="wrap prose" id="aboutBody"></div>
+  </section>
+</main>
+
+<footer class="foot">
+  本站數字由內政部實價登錄開放資料自動整理，不是官方統計，也不是估價報告。買賣與貸款決定請另行查證。
+</footer>
+
+<script src="../platform/vendor/leaflet.js"></script>
+<script src="data/core.js"></script>
+<script src="data/towns.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
