@@ -152,14 +152,23 @@
         source: '文化部文化資產局', sourceUrl: 'https://data.gov.tw/dataset/6246', updated: '2026-11-25',
       },
       {
-        id: 'renewal_cases', name: '都市更新事業計畫核定案（點位）', file: 'packs/planning/data/renewal_cases.js', geometry: 'point', count: 758,
+        id: 'renewal_cases', name: '都市更新事業範圍（全國）', file: 'packs/planning/data/renewal_cases.js', geometry: 'polygon', count: 1598,
         showAsLayer: true, group: '都市更新',
-        style: { color: '#db2777', radius: 5, weight: 1, fillOpacity: 0.8 },
-        styleBy: { field: 'kind', map: { 重建: '#db2777', 整建維護: '#0891b2' } },
-        labelField: 'name', minZoom: 13,
-        popupFields: [['name', '案名'], ['city', '縣市'], ['town', '行政區'], ['kind', '處理方式'], ['by', '實施方式'], ['area', '更新單元面積（㎡）'], ['date', '事業計畫核定日']],
-        source: '內政部國土管理署（民間都更事業核定案清冊）；點位由案名首筆地號經國土測繪中心地籍定位', sourceUrl: 'https://data.gov.tw/dataset/8201', updated: '2026-11-25',
-        note: '來源清冊 1,246 案，其中 758 案可由案名的第一筆地號定位（地號已合併、重測或案名無地號者未收）。點位是首筆地號的中心點，不是更新單元範圍。',
+        style: { color: '#db2777', weight: 1.5, fillOpacity: 0.3 },
+        styleBy: { field: 'kind', map: { 重建: '#db2777', 整建維護: '#0891b2', 政府主導: '#7c3aed', 公有土地招商: '#ea580c' } },
+        labelField: 'name', minZoom: 12,
+        popupFields: [['name', '案名'], ['city', '縣市'], ['town', '行政區'], ['kind', '類型'], ['mode', '實施方式'], ['no', '入口網編號'], ['area', '面積（㎡）'], ['date', '核定日'], ['url', '入口網案件頁']],
+        source: '內政部國土管理署都市更新入口網（TGOS 案件地圖）', sourceUrl: 'https://twur.nlma.gov.tw/zh/map/tgos', updated: '2026-12-01',
+        note: '入口網案件地圖的範圍面：重建事業 1,143 案、整建維護 146 案、政府主導 231 案、公有土地招商簽約 78 案，涵蓋 21 縣市。核定日與面積多數由「民間都更事業」清冊（data.gov.tw 8201）比對補上，約一半案件沒有核定日。範圍以入口網為準，與最新核定圖可能有出入。',
+      },
+      {
+        id: 'renewal_areas', name: '都市更新地區（全國公劃）', file: 'packs/planning/data/renewal_areas.js', geometry: 'polygon', count: 2264,
+        showAsLayer: true, group: '都市更新',
+        style: { color: '#16a34a', weight: 1, fillOpacity: 0.15 },
+        labelField: 'name', minZoom: 11,
+        popupFields: [['name', '更新地區'], ['city', '縣市'], ['town', '行政區'], ['prio', '優先／一般'], ['date', '公告日'], ['area', '面積（㎡）'], ['project', '劃定計畫'], ['issued', '公告文號'], ['admin', '公告機關'], ['url', '入口網頁面']],
+        source: '內政部國土管理署都市更新入口網（TGOS 案件地圖）', sourceUrl: 'https://twur.nlma.gov.tw/zh/map/tgos', updated: '2026-12-01',
+        note: '各縣市政府公告劃定的都市更新地區（含優先劃定與一般更新地區）2,264 塊，涵蓋 19 縣市。部分舊案沒有公告日、文號等屬性。臺北市另有市府即時圖層「公劃都市更新地區（臺北市）」可對照。',
       },
       {
         id: 'renewal_review', name: '都更審議會案件（雙北，概略點位）', file: 'packs/planning/data/renewal_review.js', geometry: 'point', count: 481,
@@ -468,29 +477,63 @@
         },
       },
       {
-        id: 'plan_renewal_cases', name: '都市更新事業核定案（300 公尺內）', order: 25, source: '內政部國土管理署',
+        id: 'plan_renewal_cases', name: '都市更新事業案（範圍內與 300 公尺內）', order: 25, source: '內政部國土管理署都市更新入口網',
+        layer: 'renewal_cases',
         run: async (pt, ctx) => {
           const R = 300
           const fc = await ctx.data('renewal_cases')
           const hits = ctx.within(fc, pt, R)
-          const note = `查詢範圍 ${R} 公尺（直線距離），只列出不評分。資料為內政部國土管理署「民間都更事業」核定案清冊（全國 1,246 案），其中 758 案可由案名第一筆地號定位後收錄；地號已合併或重測、案名沒有地號的 488 案（多為較早年度）未收，所以「沒有」不代表周邊確無都更案。點位是首筆地號的中心點，不是更新單元範圍；不含危老重建案與尚未核定的案件。`
+          const note = `查詢範圍 ${R} 公尺（到範圍邊界的直線距離），只列出不評分。資料為內政部國土管理署都市更新入口網案件地圖的範圍面（全國 1,598 案，含重建、整建維護、政府主導與公有土地招商），入口網未收錄或尚未核定的案件、危老重建案都不在內，所以「沒有」不代表周邊確無都更案。`
+          const desc = (h) => { const p = P(h.feature); return `${p.kind}${p.date ? '，' + p.date + ' 核定' : ''}${p.area ? '，' + p.area.toLocaleString() + ' ㎡' : ''}` }
           if (!hits.length) {
             const n = ctx.nearest(fc, pt)[0]
             return {
               level: 'info', headline: `${R} 公尺內未查得`,
               detail: (n ? `最近一案為「${P(n.feature).name}」（${P(n.feature).city}${P(n.feature).town || ''}），距離約 ${ctx.fmtDist(n.dist)}。` : '') + note,
-              reportText: `查詢地點周邊 ${R} 公尺內，未查得已核定之都市更新事業計畫案（依內政部國土管理署核定案清冊可定位之案件）。`,
+              reportText: `查詢地點周邊 ${R} 公尺內，未查得都市更新事業案（依內政部國土管理署都市更新入口網案件範圍）。`,
             }
           }
-          const desc = (h) => { const p = P(h.feature); return `${p.kind}${p.date ? '，' + p.date + ' 核定' : ''}${p.area ? '，' + p.area.toLocaleString() + ' ㎡' : ''}` }
-          const items = hits.slice(0, 10).map((h) => ({ label: P(h.feature).name, value: desc(h), dist: Math.round(h.dist), lat: h.feature.geometry.coordinates[1], lng: h.feature.geometry.coordinates[0] }))
-          const h = hits[0], p = P(h.feature)
+          const items = hits.slice(0, 10).map((h) => ({ label: P(h.feature).name, value: (h.dist === 0 ? '位於範圍內；' : '') + desc(h), dist: Math.round(h.dist) }))
+          const inside = hits.filter((h) => h.dist === 0)
+          const h = inside[0] || hits[0], p = P(h.feature)
           const recent = hits.filter((x) => (P(x.feature).date || '') >= '2021-01-01').length
           return {
-            level: 'info', headline: `${R} 公尺內 ${hits.length} 案，最近 ${ctx.fmtDist(h.dist)}`, items,
-            detail: `最近為「${p.name}」（${desc(h)}）。其中 2021 年以後核定 ${recent} 案。` + note,
-            reportText: `查詢地點周邊 ${R} 公尺內，有 ${hits.length} 件已核定之都市更新事業計畫案${recent ? `（其中 ${recent} 件於 2021 年以後核定）` : ''}，最近者為「${p.name}」（${p.kind}${p.date ? '，' + p.date + ' 核定' : ''}），距離約 ${ctx.fmtDist(h.dist)}。`,
+            level: 'info', headline: inside.length ? `位於都更事業範圍內（${p.kind}）` : `${R} 公尺內 ${hits.length} 案，最近 ${ctx.fmtDist(h.dist)}`, items,
+            detail: (inside.length ? `查詢地點落在「${p.name}」（${desc(h)}）的範圍內。` : `最近為「${p.name}」（${desc(h)}）。`) + (recent ? `其中 2021 年以後核定 ${recent} 案。` : '') + note,
+            reportText: inside.length
+              ? `查詢地點位於「${p.name}」都市更新事業範圍內（${p.kind}${p.date ? '，' + p.date + ' 核定' : ''}）；周邊 ${R} 公尺內共有 ${hits.length} 件都市更新事業案。`
+              : `查詢地點周邊 ${R} 公尺內，有 ${hits.length} 件都市更新事業案${recent ? `（其中 ${recent} 件於 2021 年以後核定）` : ''}，最近者為「${p.name}」（${p.kind}${p.date ? '，' + p.date + ' 核定' : ''}），距離約 ${ctx.fmtDist(h.dist)}。`,
           }
+        },
+      },
+      {
+        id: 'plan_renewal_area', name: '都市更新地區（全國公劃）', order: 24, source: '內政部國土管理署都市更新入口網',
+        layer: 'renewal_areas',
+        run: async (pt, ctx) => {
+          const R = 300
+          const fc = await ctx.data('renewal_areas')
+          const hits = ctx.within(fc, pt, R)
+          const tail = '資料為各縣市政府公告劃定的更新地區（入口網彙整，全國 2,264 塊），不含民間自行劃定的更新單元；以各縣市公告圖為準。'
+          const label = (p) => `${p.name}${p.prio ? '（' + p.prio + '）' : ''}`
+          const val = (h) => { const p = P(h.feature); return (h.dist === 0 ? '位於範圍內' : '距離約 ' + ctx.fmtDist(h.dist)) + (p.date ? '；' + p.date + ' 公告' : '') }
+          const items = hits.slice(0, 8).map((h) => ({ label: label(P(h.feature)), value: val(h), dist: Math.round(h.dist) }))
+          const inside = hits.filter((h) => h.dist === 0)
+          if (inside.length) {
+            const p = P(inside[0].feature)
+            return {
+              level: 'info', headline: '位於公劃都市更新地區內', items,
+              detail: `${label(p)}${p.project ? '，屬「' + p.project + '」' : ''}${p.issued ? '（' + p.issued + '）' : ''}。` + tail,
+              reportText: `查詢地點位於${p.city}政府公告劃定之都市更新地區範圍內（${p.name}），辦理都市更新時得依都市更新條例相關規定申請。`,
+            }
+          }
+          if (hits.length) {
+            return {
+              level: 'info', headline: `不在範圍內；${R} 公尺內有 ${hits.length} 處`, items,
+              detail: `最近為「${label(P(hits[0].feature))}」，距離約 ${ctx.fmtDist(hits[0].dist)}。` + tail,
+              reportText: `查詢地點未位於公告劃定之都市更新地區內，惟周邊 ${R} 公尺內有 ${hits.length} 處，最近者距離約 ${ctx.fmtDist(hits[0].dist)}。`,
+            }
+          }
+          return { level: 'info', headline: `不在範圍內，${R} 公尺內也沒有`, detail: tail, reportText: `查詢地點及周邊 ${R} 公尺內，未查得公告劃定之都市更新地區。` }
         },
       },
       {
