@@ -533,15 +533,8 @@
   })
 
   // 12. 垃圾焚化廠與掩埋場 ──────────────────────────────────────────────
-  // 環境部焚化廠基本資料 27 座中有 6 座查不到官方座標，改用所在鄉鎮市區比對提示。
-  const INCIN_NO_XY = [
-    { name: '臺中市文山垃圾焚化廠', county: '臺中市', town: '南屯區', addr: '臺中市南屯區文山南巷500號' },
-    { name: '高雄市南區資源回收廠', county: '高雄市', town: '小港區', addr: '高雄市小港區北林路6號' },
-    { name: '高雄市仁武垃圾資源回收(焚化)廠', county: '高雄市', town: '仁武區', addr: '高雄市仁武區仁安二巷100號' },
-    { name: '苗栗縣垃圾焚化廠', county: '苗栗縣', town: '竹南鎮', addr: '苗栗縣竹南鎮保安林25之60號' },
-    { name: '桃園市生質能中心', county: '桃園市', town: '觀音區', addr: '桃園市觀音區環西路128號' },
-    { name: '新竹縣高效能再生能源中心', county: '新竹縣', town: '竹北市', addr: '新竹縣竹北市西濱路二段609號' },
-  ]
+  // 環境部焚化廠基本資料 27 座：21 座用列管污染源座標，6 座用門牌定位（國土測繪中心，取自事務所 GIS 圖台設施資料）。
+  const INCIN_NO_XY = []
   checks.push({
     id: 'risk_waste', name: '垃圾焚化廠與掩埋場', order: 95, source: '環境部（焚化廠基本資料、營運中公有掩埋場容量統計、列管污染源資料）', layer: 'waste_facilities',
     run: async (pt, ctx) => {
@@ -549,7 +542,7 @@
       const hits = ctx.within(fc, pt, 3000).filter((h) => h.dist <= (h.feature.properties.kind === '垃圾焚化廠' ? 3000 : 1000))
       let sameTown = []
       try { const a = await ctx.admin(pt); sameTown = INCIN_NO_XY.filter((m) => sameName(m.county, a.county) && sameName(m.town, a.town)) } catch (e) { /* 行政區查不到就略過同鄉鎮比對 */ }
-      const rule = '判級門檻：垃圾焚化廠 1 公里內或垃圾掩埋場 500 公尺內為黃燈；焚化廠 1～3 公里、掩埋場 500 公尺～1 公里，或所在鄉鎮市區有無座標的焚化廠為提示；其餘為綠燈。距離是到設施登記座標的直線距離，廠區範圍大時實際距離會更近。資料含環境部列冊的 21 座焚化廠（另 6 座查不到官方座標，只做同鄉鎮市區提示）與 107 處營運中公有掩埋場；已封閉的掩埋場、民營廢棄物處理場不在內。殯葬設施、變電所等其他嫌惡設施請看「生活機能」的鄰避設施項目。'
+      const rule = '判級門檻：垃圾焚化廠 1 公里內或垃圾掩埋場 500 公尺內為黃燈；焚化廠 1～3 公里、掩埋場 500 公尺～1 公里為提示；其餘為綠燈。距離是到設施登記座標的直線距離，廠區範圍大時實際距離會更近。資料含環境部列冊的 27 座焚化廠（其中 6 座為門牌定位）與 107 處營運中公有掩埋場；已封閉的掩埋場、民營廢棄物處理場不在內。殯葬設施、變電所等其他嫌惡設施請看「生活機能」的鄰避設施項目。'
       const items = hits.map((h) => ({ label: h.feature.properties.name, value: h.feature.properties.kind + '・' + h.feature.properties.note, dist: Math.round(h.dist), lat: h.feature.geometry.coordinates[1], lng: h.feature.geometry.coordinates[0] }))
       for (const m of sameTown) items.push({ label: m.name, value: `垃圾焚化廠・位於同一鄉鎮市區（${m.addr}），沒有官方座標，距離請自行量測` })
       const inc = hits.filter((h) => h.feature.properties.kind === '垃圾焚化廠'), lf = hits.filter((h) => h.feature.properties.kind === '垃圾掩埋場')
@@ -606,10 +599,10 @@
         style: { color: '#f59e0b', radius: 6, weight: 2, fillOpacity: 0.5 }, styleBy: { field: 'ctrl', map: { 控制場址: '#f59e0b', 整治場址: '#dc2626', 地下水受污染使用限制地區: '#7c3aed' } }, labelField: 'name',
         popupFields: [['name', '場址名稱'], ['ctrl', '列管類別'], ['type', '場址類型'], ['date', '公告年月'], ['area', '面積（平方公尺）'], ['pol', '污染物'], ['id', '場址編號']],
         source: '環境部（土壤及地下水污染場址基本資料）', sourceUrl: 'https://data.gov.tw/dataset/6351', updated: '2026-11-25' },
-      { id: 'waste_facilities', name: '垃圾焚化廠與營運中公有掩埋場', file: 'packs/risk/data/waste_facilities.js', geometry: 'point', count: 128, showAsLayer: true, group: '環境',
+      { id: 'waste_facilities', name: '垃圾焚化廠與營運中公有掩埋場', file: 'packs/risk/data/waste_facilities.js', geometry: 'point', count: 134, showAsLayer: true, group: '環境',
         style: { color: '#78716c', radius: 6, weight: 2, fillOpacity: 0.5 }, styleBy: { field: 'kind', map: { 垃圾焚化廠: '#b91c1c', 垃圾掩埋場: '#78716c' } }, labelField: 'name',
         popupFields: [['name', '名稱'], ['kind', '類別'], ['addr', '位置'], ['note', '規模']],
-        source: '環境部（焚化廠基本資料、營運中公有掩埋場容量統計）', sourceUrl: 'https://data.gov.tw/dataset/9370', updated: '2026-11-25' },
+        source: '環境部（焚化廠基本資料、營運中公有掩埋場容量統計）', sourceUrl: 'https://data.gov.tw/dataset/9370', updated: '2026-12-01' },
       { id: 'landslide_zones', name: '大規模崩塌潛勢區影響範圍（94 處）', file: 'packs/risk/data/landslide_zones.js', geometry: 'polygon', count: 94, showAsLayer: true, group: '坡地',
         style: { color: '#b45309', weight: 2, fillOpacity: 0.3 }, styleBy: { field: 'risk', map: { 高: '#dc2626', 中: '#f59e0b', 低: '#65a30d' } }, labelField: 'id',
         popupFields: [['id', '編號'], ['place', '位置'], ['risk', '風險等級'], ['res', '保全對象數（原始欄位 Total_Res）']],

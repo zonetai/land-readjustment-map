@@ -171,15 +171,15 @@
         note: '各縣市政府公告劃定的都市更新地區（含優先劃定與一般更新地區）2,264 塊，涵蓋 19 縣市。部分舊案沒有公告日、文號等屬性。臺北市另有市府即時圖層「公劃都市更新地區（臺北市）」可對照。',
       },
       {
-        id: 'renewal_review', name: '都更審議會案件（雙北，概略點位）', file: 'packs/planning/data/renewal_review.js', geometry: 'point', count: 481,
+        id: 'renewal_review', name: '都更審議會案件（雙北）', file: 'packs/planning/data/renewal_review.js', geometry: 'point', count: 481,
         showAsLayer: true, group: '都市更新',
         style: { color: '#7c3aed', radius: 5, weight: 1, fillOpacity: 0.8 },
         styleBy: { field: 'kind', map: { 權利變換: '#7c3aed', 事業計畫: '#f59e0b', 更新單元: '#64748b' }, other: '#64748b' },
         labelField: 'name', minZoom: 12,
         popupFields: [['name', '案名'], ['city', '縣市'], ['town', '行政區'], ['sect', '地段'], ['meeting', '會次'], ['date', '開會日期'], ['type', '案件類型'],
           ['cb_txt', '共同負擔比例'], ['price_txt', '更新後均價（新北為 2 樓以上）'], ['res', '決議摘要'], ['prec', '點位精度'], ['url', '會議紀錄']],
-        source: '臺北市、新北市都市更新及爭議處理審議會會議紀錄（中泰整理）', sourceUrl: 'https://www.uro.gov.taipei/', updated: '2026-11-30',
-        note: '臺北 113 年 6 月至 115 年 10 月 441 案次（含專案小組），新北第 66～96 次大會權利變換案 40 案。點位多為地段中心的概略位置，同一地段的案件會疊在一起，不代表更新單元的實際位置。共同負擔與均價是審議當次的數字，最終以核定計畫為準。',
+        source: '臺北市、新北市都市更新及爭議處理審議會會議紀錄（中泰整理）', sourceUrl: 'https://www.uro.gov.taipei/', updated: '2026-12-01',
+        note: '臺北 113 年 6 月至 115 年 10 月 441 案次（含專案小組），新北第 66～96 次大會權利變換案 40 案。點位是案名第一筆地號的土地中心（國土測繪中心地號查詢），少數原地號已合併或分割的案件改用鄰地，代表更新單元所在的街廓，但不是整個單元的範圍。共同負擔與均價是審議當次的數字，最終以核定計畫為準。',
       },
       {
         id: 'social_housing', name: '社會住宅（臺北、桃園、臺中）', file: 'packs/planning/data/social_housing.js', geometry: 'point', count: 116,
@@ -554,7 +554,7 @@
           const sorted = (arr) => arr.slice().sort((a, b) => String(P(b).date).localeCompare(String(P(a).date)))
           const cbs = same.concat(near.map((h) => h.feature)).map((f) => P(f).cb).filter((v) => typeof v === 'number')
           const avg = cbs.length ? cbs.reduce((a, b) => a + b, 0) / cbs.length : null
-          const note = '資料為臺北市（113 年 6 月至 115 年 10 月）與新北市（第 66～96 次大會權利變換案）都更審議會會議紀錄的整理。點位多為地段中心的概略位置，所以先比對同一地段，再列出 1 公里內其他地段的案件；只列出不評分。共同負擔與均價是審議當次的數字，最終以核定計畫為準。'
+          const note = '資料為臺北市（113 年 6 月至 115 年 10 月）與新北市（第 66～96 次大會權利變換案）都更審議會會議紀錄的整理。點位是案名第一筆地號的土地中心；先比對同一地段，再列出 1 公里內其他地段的案件；只列出不評分。共同負擔與均價是審議當次的數字，最終以核定計畫為準。'
           if (!same.length && !near.length) {
             return { level: 'info', headline: '同地段與 1 公里內未查得', detail: note,
               reportText: `查詢地點所在地段及周邊 1 公里內，未查得${county || '雙北'}都市更新審議會近年審議之案件（依會議紀錄整理）。` }
