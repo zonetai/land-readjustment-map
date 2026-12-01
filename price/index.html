@@ -20,6 +20,7 @@
   <nav class="tabs" id="tabs">
     <button data-tab="area" class="on">行政區行情</button>
     <button data-tab="proj">建案價格</button>
+    <button data-tab="cancel">解約與再售</button>
     <button data-tab="calc">成本回推試算</button>
     <button data-tab="about">資料與方法</button>
     <a class="ext" href="../platform/">體檢地圖 ↗</a>
@@ -56,6 +57,27 @@
       <input id="q" class="search" type="search" placeholder="例如：長虹天聚" autocomplete="off">
       <div id="qres" class="qres"></div>
       <div id="projBody"></div>
+    </div>
+  </section>
+
+  <section id="tab-cancel" class="tab">
+    <div class="wrap" style="max-width:1180px">
+      <h2>解約之後，同一戶再賣出去的價格有比較高嗎</h2>
+      <p class="muted">把有解約註記的預售成交找出來，再比對同一建案、同一戶別之後的成交價。</p>
+      <div id="cancelNote"></div>
+      <div class="pick" style="flex-wrap:wrap">
+        <select id="xCounty" aria-label="縣市" style="flex:0 1 160px"></select>
+        <select id="xMode" aria-label="篩選" style="flex:0 1 200px">
+          <option value="all">全部解約戶</option>
+          <option value="rs">已有同戶再成交</option>
+          <option value="up">再售比解約前高</option>
+          <option value="same">再售同價</option>
+          <option value="down">再售比解約前低</option>
+          <option value="none">尚無再成交</option>
+        </select>
+        <input id="xq" type="search" placeholder="建案或行政區名稱" style="flex:1 1 200px">
+      </div>
+      <div id="cancelBody"></div>
     </div>
   </section>
 

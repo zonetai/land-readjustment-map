@@ -236,8 +236,9 @@
       }
       if (p.b) h += '<h3>坪數分布</h3><div class="card">' + bandBar(p.b) + bandLegend(AREA_L.map((t, i) => t + '　' + p.b[i] + ' 戶')) + '</div>'
       h += `<p style="margin-top:14px"><a class="btn" id="backDist">看${esc(dname)}所有建案與行情</a> ${center[k] ? `<a class="btn" href="../platform/#${center[k][0]},${center[k][1]},14" target="_blank" rel="noopener">在體檢地圖看這一區 ↗</a>` : ''}</p>`
-      h += '<p class="note">本頁只談價格。這個建案賣掉幾成、解約幾戶，實價登錄的批次開放資料並不完整，不在這裡呈現。</p>'
+      h += '<div id="projCancel"></div>'
       $('#projBody').innerHTML = h
+      projCancel(L, dname, name)
       $('#backDist').onclick = () => { showTab('area'); if (C.DS[k]) selectDist(k) }
     })
   }
@@ -277,6 +278,69 @@
     out.innerHTML = h
   }
 
+  // ── 解約與再售 ───────────────────────────────────────
+  // 列：[縣市, 行政區, 建案, 棟及號, 樓層, 原簽約日, 解約日, 原單價, 原總價, 坪數, 再售[日,單價,總價,再售又解約,筆數]|null, 同案解約後單價中位, 同案解約後筆數, 後手早於解約日, 特殊交易]
+  let canP = null
+  function loadCancel() { return canP || (canP = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'data/cancel.js'; s.onload = () => res(window.PW_CANCEL.rows); s.onerror = () => { canP = null; rej(new Error('載入失敗')) }; document.head.appendChild(s) })) }
+  const dLabel = d => { d = String(d); return d.length < 6 ? '—' : d.slice(0, -4) + '/' + d.slice(-4, -2) + '/' + d.slice(-2) }
+  const canDiff = r => { const s = r[10]; if (!s) return null; return (r[7] && s[1]) ? (s[1] / r[7] - 1) * 100 : (r[8] ? (s[2] / r[8] - 1) * 100 : null) }
+  const canVerdict = d => d == null ? '尚無再售' : d > .1 ? '再售較高' : d < -.1 ? '再售較低' : '同價'
+  function canSummary(rows) {
+    const rs = rows.filter(r => r[10]), ds = rs.map(canDiff).filter(d => d != null)
+    const up = ds.filter(d => d > .1), dn = ds.filter(d => d < -.1), same = ds.length - up.length - dn.length
+    const med = a => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y), i = (s.length - 1) / 2; return (s[Math.floor(i)] + s[Math.ceil(i)]) / 2 }
+    const share = n => ds.length ? Math.round(n / ds.length * 100) + '%' : '—'
+    return '<div class="kpis">' +
+      kpi('註記解約', fmt(rows.length), '戶', '開放資料中有解約註記者') +
+      kpi('解約後同戶再成交', fmt(rs.length), '戶', rows.length ? `占 ${Math.round(rs.length / rows.length * 100)}%` : '') +
+      kpi('再售比解約前高', share(up.length), '', up.length ? `${up.length} 戶，中位 ${pct(med(up))}` : '') +
+      kpi('再售同價', share(same), '', `${same} 戶`) +
+      kpi('再售比解約前低', share(dn.length), '', dn.length ? `${dn.length} 戶，中位 ${pct(med(dn))}` : '', dn.length ? 'down' : '') +
+      '</div>'
+  }
+  let csort = { f: 6, dir: -1 }
+  function canTable(rows, el, withProj) {
+    const cols = [[2, '建案'], [3, '戶別'], [5, '原簽約'], [7, '原單價'], [8, '原總價'], [6, '解約日'], ['rd', '再售日'], ['ru', '再售單價'], ['rt', '再售總價'], ['df', '價差'], [11, '同案解約後中位']]
+    const use = withProj ? cols : cols.slice(1)
+    const val = (r, f) => f === 'rd' ? (r[10] && r[10][0]) : f === 'ru' ? (r[10] && r[10][1]) : f === 'rt' ? (r[10] && r[10][2]) : f === 'df' ? canDiff(r) : r[f]
+    const draw = () => {
+      const s = rows.slice().sort((a, b) => { const x = val(a, csort.f), y = val(b, csort.f); if (x == null) return 1; if (y == null) return -1; return (x > y ? 1 : x < y ? -1 : 0) * csort.dir })
+      const shown = s.slice(0, 400)
+      el.innerHTML = `<div class="tblwrap" style="max-height:560px;overflow:auto"><table><thead><tr>${use.map(([f, t]) => `<th data-s="${f}">${t}${String(csort.f) === String(f) ? (csort.dir < 0 ? ' ↓' : ' ↑') : ''}</th>`).join('')}</tr></thead><tbody>` +
+        shown.map(r => { const d = canDiff(r), s2 = r[10]; return '<tr>' + (withProj ? `<td><a class="lnk" data-l="${r[0]}" data-d="${esc(r[1])}" data-p="${esc(r[2])}">${esc(r[2])}</a> <span class="muted">${esc(CTY[r[0]].slice(0, 2) + r[1])}</span></td>` : '') +
+          `<td${withProj ? '' : ' style="text-align:left"'}>${esc(r[3] || '未登載')}${r[4] ? '　' + r[4] + ' 樓' : ''}${r[14] ? ' <span class="muted">特殊</span>' : ''}</td><td>${dLabel(r[5])}</td><td>${r[7] ? fmt(r[7], 1) : '—'}</td><td>${fmt(r[8])}</td><td>${dLabel(r[6])}</td>` +
+          (s2 ? `<td>${dLabel(s2[0])}${r[13] ? ' <span class="muted" title="再售契約日早於解約日">早於解約</span>' : ''}${s2[3] ? ' <span class="muted">又解約</span>' : ''}</td><td>${s2[1] ? fmt(s2[1], 1) : '—'}</td><td>${fmt(s2[2])}</td><td class="${d > .1 ? 'up' : d < -.1 ? 'down' : ''}">${d == null ? '—' : Math.abs(d) <= .1 ? '同價' : pct(d)}</td>` : '<td colspan="4" style="text-align:center" class="muted">尚無同戶再成交紀錄</td>') +
+          `<td>${r[11] ? fmt(r[11], 1) + ` <span class="muted">${r[12]} 筆</span>` : '—'}</td></tr>` }).join('') +
+        `</tbody></table></div><p class="note">共 ${rows.length} 戶${rows.length > 400 ? '，只列前 400 戶，請用篩選縮小範圍' : ''}。單價萬元／坪（已扣車位），總價萬元（含車位）。價差優先比單價，算不出單價時比總價。點欄名可排序。</p>`
+      el.querySelectorAll('th[data-s]').forEach(th => th.onclick = () => { const f = isNaN(th.dataset.s) ? th.dataset.s : +th.dataset.s; csort = { f, dir: String(csort.f) === String(f) ? -csort.dir : -1 }; draw() })
+      el.querySelectorAll('a[data-p]').forEach(a => a.onclick = () => openProj(a.dataset.l, a.dataset.d, a.dataset.p))
+    }
+    draw()
+  }
+  const CAN_NOTE = '<div class="warn"><b>這份解約名單並不完整。</b>內政部的批次開放資料只在檔案產製當時把解約寫回原成交紀錄，之後才申報的解約要等檔案重新產製才會出現。目前全國只抓得到 2,254 戶，多數是簽約後不久就解約的案件；外界以官方查詢網站逐筆統計的解約數約為這裡的五倍。完整的現況請到<a class="lnk" href="https://lvr.land.moi.gov.tw/" target="_blank" rel="noopener">內政部實價查詢服務網</a>逐案查詢；該網站設有防止程式自動查詢的機制，所以本站沒有去大量擷取。</div>'
+  function renderCancel() {
+    $('#cancelNote').innerHTML = CAN_NOTE
+    const body = $('#cancelBody'); body.innerHTML = '<div class="note">載入中⋯</div>'
+    loadCancel().then(all => {
+      const L = $('#xCounty').value, mode = $('#xMode').value, kw = $('#xq').value.trim().replace(/\s+/g, '').toLowerCase()
+      let rows = L === '*' ? all : all.filter(r => r[0] === L)
+      if (kw) rows = rows.filter(r => (r[2] + r[1]).toLowerCase().includes(kw))
+      const sum = canSummary(rows)
+      if (mode !== 'all') rows = rows.filter(r => { const v = canVerdict(canDiff(r)); return mode === 'rs' ? !!r[10] : mode === 'up' ? v === '再售較高' : mode === 'same' ? v === '同價' : mode === 'down' ? v === '再售較低' : !r[10] })
+      body.innerHTML = sum + '<h3>逐戶明細</h3><div id="canTbl"></div>'
+      canTable(rows, $('#canTbl'), true)
+    }).catch(() => { body.innerHTML = '<div class="note">解約資料載入失敗，請重新整理。</div>' })
+  }
+  function projCancel(L, dname, name) {
+    const el = $('#projCancel'); if (!el) return
+    loadCancel().then(all => {
+      const rows = all.filter(r => r[0] === L && r[1] === dname && r[2] === name)
+      if (!rows.length) { el.innerHTML = '<h3>解約紀錄</h3><p class="note">開放資料裡這個建案沒有解約註記。這不代表沒有解約，名單並不完整，請到內政部實價查詢服務網確認。</p>'; return }
+      el.innerHTML = '<h3>解約紀錄與解約後再成交</h3>' + canSummary(rows) + '<div id="pcTbl" style="margin-top:10px"></div><p class="note">名單不完整，說明見「解約與再售」分頁。「同案解約後中位」是同一建案在該戶解約日之後成交的單價中位數。</p>'
+      canTable(rows, $('#pcTbl'), false)
+    }).catch(() => { el.innerHTML = '' })
+  }
+
   // ── 說明頁 ───────────────────────────────────────────
   function about() {
     $('#aboutBody').innerHTML = `
@@ -297,13 +361,14 @@
 <tr><td>公設比</td><td style="text-align:left;white-space:normal">新成屋的（建物面積 − 車位 − 主建物 − 附屬建物 − 陽台）÷（建物面積 − 車位）。</td></tr>
 <tr><td>租金與收益率</td><td style="text-align:left;white-space:normal">住宅租賃實價登錄的每坪月租中位數。毛收益率＝新屋每坪月租 × 12 ÷ 新成屋每坪單價，沒有扣空置、稅費與管理費。</td></tr>
 <tr><td>樓層價差</td><td style="text-align:left;white-space:normal">同一建案 20 筆以上、樓層跨 6 層以上時，以單價對樓層與成交月份做迴歸，取樓層係數占單價中位數的比例。</td></tr>
+<tr><td>解約後再售</td><td style="text-align:left;white-space:normal">以開放資料「解約情形」欄有註記的預售成交為準。同一建案、同一棟及號、同一樓層、扣車位面積相差 5% 以內，且契約日在解約那筆之後的成交，視為同戶再售；有多筆時取最後一筆。價差優先比扣車位後的每坪單價。這是依欄位比對的推論，不是身分認定。</td></tr>
 <tr><td>素地行情</td><td style="text-align:left;white-space:normal">交易標的為純土地、面積 100 平方公尺以上，依都市計畫使用分區分組，三年合併計算。</td></tr>
 </tbody></table></div>
 <h3>限制</h3>
 <ul>
 <li>中位數會受當季賣的產品影響。某一季剛好高單價建案集中成交，數字會跳，不代表同一間房子變貴。</li>
 <li>實價登錄的行政區，新竹市與嘉義市不分區。</li>
-<li>解約資料在批次開放檔裡並不完整（全部只有約兩千筆註記），所以這裡不提供銷售率與解約統計。</li>
+<li>解約資料在批次開放檔裡並不完整（全部只有 2,254 筆註記），「解約與再售」分頁只呈現抓得到的這一部分，不提供銷售率與解約率。</li>
 <li>建案沒有座標，地圖只到行政區。建案名稱以申報內容為準，同名或改名的建案可能被合併或拆開。</li>
 <li>土地成交量少、個案差異大，只能當量級參考。</li>
 </ul>
@@ -316,6 +381,7 @@
     document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t))
     document.querySelectorAll('.tab').forEach(s => s.classList.toggle('on', s.id === 'tab-' + t))
     if (t === 'area' && map) setTimeout(() => map.invalidateSize(), 50)
+    if (t === 'cancel') renderCancel()
     if (t === 'calc' && !calcKey) setCalcDist(selKey && selKey.length > 1 ? selKey : 'f|林口區')
     window.scrollTo(0, 0)
   }
@@ -332,12 +398,15 @@
     $('#cCounty').onchange = e => setCalcDist(distsOf(e.target.value)[0]); $('#cDist').onchange = e => setCalcDist(e.target.value)
     $('#calcForm').oninput = e => { if (e.target.tagName === 'INPUT') calc() }
     $('#calcForm').onsubmit = e => e.preventDefault()
+    $('#xCounty').innerHTML = '<option value="*">全國</option>' + opts
+    $('#xCounty').onchange = renderCancel; $('#xMode').onchange = renderCancel
+    let tx; $('#xq').oninput = () => { clearTimeout(tx); tx = setTimeout(renderCancel, 250) }
     initMap(); paint(); about(); fillDist('*')
     const h = decodeURIComponent(location.hash.slice(1)), [tab, arg] = [h.split('/')[0], h.split('/').slice(1).join('/')]
     if (tab === 'proj' && arg) { const [L, d, ...n] = arg.split('|'); renderArea('*'); openProj(L, d, n.join('|')) }
     else if (tab === 'area' && arg && C.DS[arg]) selectDist(arg)
     else if (tab === 'area' && arg && C.CT[arg]) { $('#selCounty').value = arg; fillDist(arg); renderArea(arg) }
-    else { renderArea('*'); if (tab === 'calc' || tab === 'about') showTab(tab) }
+    else { renderArea('*'); if (tab === 'calc' || tab === 'about' || tab === 'cancel') showTab(tab) }
   }
   init()
 })()
