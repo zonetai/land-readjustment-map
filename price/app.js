@@ -133,7 +133,7 @@
       { name: '中古（屋齡逾 5 年）', color: css('--s3'), ...cut(d.bo) },
     ]
     const cs = C.CS[L]
-    let h = `<div class="title"><h2>${esc(name)}</h2>${!isCounty && center[k] ? `<a class="btn" href="../platform/#${center[k][0]},${center[k][1]},14" target="_blank" rel="noopener">在體檢地圖看這一區的環境與風險 ↗</a>` : ''}</div>`
+    let h = `<div class="title"><h2>${esc(name)}</h2>${!isCounty && center[k] ? `<a class="btn" href="../platform/#${center[k][0]},${center[k][1]},14" target="_blank" rel="noopener">在土地規劃地圖看這一區的環境與風險 ↗</a>` : ''}</div>`
     h += '<div class="kpis">'
     h += kpi('預售單價', fmt(Lm.pre, 1), '萬／坪', Lm.pren ? `近四季 ${fmt(Lm.pren)} 筆` : '樣本不足')
     h += kpi('預售單價年變動', pct(Lm.preg), '', '近四季對前四季', cls(Lm.preg))
@@ -235,7 +235,7 @@
         h += '<h3>每季成交單價</h3>' + lineChart(s2 ? [s1, s2] : [s1], qs, '萬／坪') + '<p class="note">同一建案不同季賣的樓層、坪數不一樣，單季數字會跳動；單季不到 3 筆不畫。</p>'
       }
       if (p.b) h += '<h3>坪數分布</h3><div class="card">' + bandBar(p.b) + bandLegend(AREA_L.map((t, i) => t + '　' + p.b[i] + ' 戶')) + '</div>'
-      h += `<p style="margin-top:14px"><a class="btn" id="backDist">看${esc(dname)}所有建案與行情</a> ${center[k] ? `<a class="btn" href="../platform/#${center[k][0]},${center[k][1]},14" target="_blank" rel="noopener">在體檢地圖看這一區 ↗</a>` : ''}</p>`
+      h += `<p style="margin-top:14px"><a class="btn" id="backDist">看${esc(dname)}所有建案與行情</a> ${center[k] ? `<a class="btn" href="../platform/#${center[k][0]},${center[k][1]},14" target="_blank" rel="noopener">在土地規劃地圖看這一區 ↗</a>` : ''}</p>`
       h += '<div id="projCancel"></div>'
       $('#projBody').innerHTML = h
       projCancel(L, dname, name)
