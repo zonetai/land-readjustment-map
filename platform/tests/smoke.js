@@ -99,7 +99,7 @@ async function main() {
 
   // ══ 1. 正式首頁（不帶參數）
   console.log('\n正式首頁')
-  const realPacks = ['living', 'risk', 'economy', 'planning'].filter((id) => fs.existsSync(path.join(ROOT, 'packs', id, 'pack.js')))
+  const realPacks = ['living', 'risk', 'economy', 'planning', 'building'].filter((id) => fs.existsSync(path.join(ROOT, 'packs', id, 'pack.js')))
   console.log('  （目前存在的圖資包：' + (realPacks.join('、') || '無') + '）')
   {
     const { page, context, errors, external } = await open(base)

@@ -9,7 +9,7 @@
 | 路徑 | 內容 |
 |---|---|
 | `platform/` | **土地規劃地圖（整合版主入口）**：地點體檢、主題圖資、歷年航照比對、政府公開圖層；說明見 `platform/README.md` |
-| `platform/packs/` | 圖資包：`living` 生活機能、`risk` 災害風險、`economy` 地價與人口、`planning` 規劃開發、`landdev` 市地重劃與區段徵收 |
+| `platform/packs/` | 圖資包：`living` 生活機能、`risk` 災害風險、`economy` 地價與人口、`planning` 規劃開發、`landdev` 市地重劃與區段徵收、`building` 建物年份與構造（臺北市 90 年以後執照） |
 | `platform/data/land-readjustment.js`、`zone-expropriation.js` | 市地重劃 406 區、區段徵收 84 區（含負擔比率、抵價地比例、核對註記），與 `.geojson` 內容相同 |
 | `price/` | **新案價格觀測**：行政區與預售建案的價格、價差、產品結構、素地行情與成本回推試算；說明見 `price/README.md` |
 | `legacy/` | 舊版「六都市地重劃與區段徵收地圖」：完整側欄清單（含桃園、臺南等無範圍圖之區）、依負擔比率著色、圖層檔下載 |
